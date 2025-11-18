@@ -1,0 +1,200 @@
+/* ✅ 전체 컨테이너 */
+.test-container {
+    width: 100%;
+    max-width: 402px;
+    min-height: 100vh;
+    position: relative;
+    overflow: hidden;
+    margin: 0 auto;
+    background: #fff;
+    font-family: 'SF-Pro', sans-serif;
+    z-index: 0;
+}
+
+/* ✅ 배경 이미지 */
+.bg-cloud {
+    width: 100%;
+    height: 100%;
+    position: absolute;
+    inset: 0;
+    object-fit: cover;
+    object-position: center;
+    opacity: 50;
+    z-index: 1; /* 👈 -1 대신 1로 변경 (사라짐 방지) */
+}
+
+/* ✅ 질문 번호 */
+.test-step {
+    position: absolute;
+    top: 170px;
+    left: 25px;
+    color: #626262;
+    font-size: 18px;
+    font-family: 'Lalezar', 'sans-serif';
+    font-weight: 900;
+    z-index: 10;
+}
+
+/* ✅ 질문 박스 */
+.question-box {
+    position: absolute;
+    top: 230px;
+    left: 20px;
+    width: 362px;
+    min-height: 76px;
+    background: white;
+    border: 3px solid black;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    text-align: left;
+    padding-left: 16px; /* ✅ 왼쪽 여백 추가 */
+    padding-right: 12px; /* (선택) 텍스트가 오른쪽에 붙지 않게 */
+    box-sizing: border-box;
+}
+
+/* ✅ 질문 텍스트 */
+.test-title {
+    color: black;
+    font-size: 18px;
+    font-weight: 700;
+    z-index: 11;
+    margin: 0;
+}
+
+/* ✅ 선택지 버튼 */
+.option-list {
+    position: relative;
+    top: 340px;
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    z-index: 10;
+}
+
+.test-option {
+    display: block;
+    width: 362px;
+    height: 52px;
+    margin: 40px auto;
+    border: 1.5px solid black;
+    font-size: 13.5px;
+    font-family: 'SF Pro', sans-serif;
+    font-weight: 400;
+    color: black;
+    cursor: pointer;
+    transition: all 0.3s ease-in-out;
+    line-height: 18px;
+    text-align: left;
+    padding-left: 16px;
+    box-sizing: border-box;
+    backface-visibility: hidden;
+    transform: translateZ(0);
+    will-change: transform, border;
+    padding-left: 30px;   /* 옵션 글자 앞쪽 공간 확보 */
+    text-indent: -18px;   /* 첫 줄은 마이너스, A/B/C가 밖으로 나오게 */
+}
+.test-option:hover {
+    border: 2px solid black;
+    transform: scale(1.01); /* 아주 살짝만 키우기 */
+}
+
+/* ✅ 선택지 색상 */
+.option-1 {
+    background: #ff7e7b;
+}
+.option-2 {
+    background: #f7f160;
+}
+.option-3 {
+    background: rgba(9, 197, 182, 0.66);
+}
+
+/* ✅ hover 효과 */
+.test-option:hover {
+    border: 2.5px solid black;
+    transform: scale(1.02);
+}
+
+/* ✅ 로딩 화면 */
+.loading-screen {
+    width: 100%;
+    max-width: 402px;
+    min-height: 100vh;
+    position: relative;
+    overflow: hidden;
+    margin: 0 auto;
+    background: #fff;
+    z-index: 0;
+}
+
+/* ✅ 배경 이미지 */
+.loading-screen .bg-cloud {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center;
+    opacity: 50;
+    z-index: 1;
+}
+
+/* ✅ 로딩 텍스트 */
+.loading-text {
+    position: absolute;
+    top: 360px; /* 👈 가운데보다 위로 */
+    width: 100%;
+    text-align: center;
+    font-size: 26px;
+    font-weight: 700;
+    color: black;
+    font-family: 'SF-Pro', sans-serif;
+    z-index: 5;
+}
+
+/* ✅ 로딩 원 컨테이너 */
+.loading-container {
+    position: absolute;
+    top: 480px; /* 👈 문구보다 아래쪽으로 확실히 분리 */
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    gap: 44px;
+    justify-content: center;
+    align-items: center;
+    z-index: 5;
+}
+
+/* ✅ 각 로딩 원 */
+.circle {
+    width: 21px;
+    height: 21px;
+    border-radius: 50%;
+    animation: bounce 1.2s infinite ease-in-out;
+}
+
+/* 통통 튀는 애니메이션 */
+@keyframes bounce {
+    0%, 80%, 100% {
+        transform: translateY(0);
+    }
+    40% {
+        transform: translateY(-10px);
+    }
+}
+
+.circle1 {
+    animation-delay: 0s;
+    background-color: #ff7e7b;
+}
+.circle2 {
+    animation-delay: 0.2s;
+    background-color: #f7f160;
+}
+.circle3 {
+    animation-delay: 0.4s;
+    background-color: rgba(9, 197, 182, 0.66);
+}
+

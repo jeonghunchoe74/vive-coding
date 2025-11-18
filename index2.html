@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>비행기 슈팅게임</title>
+    <script src="https://cdn.jsdelivr.net/npm/phaser@3.70.0/dist/phaser.min.js"></script>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            background: #000;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            font-family: Arial, sans-serif;
+        }
+        
+        #game-container {
+            border: 2px solid #333;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 0 20px rgba(0, 255, 255, 0.3);
+        }
+        
+        .ui-overlay {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            color: #00ff00;
+            font-size: 18px;
+            font-weight: bold;
+            text-shadow: 0 0 5px #00ff00;
+            z-index: 1000;
+        }
+        
+        .game-over {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: #ff0000;
+            font-size: 48px;
+            font-weight: bold;
+            text-align: center;
+            text-shadow: 0 0 10px #ff0000;
+            z-index: 1001;
+            display: none;
+        }
+        
+        .restart-btn {
+            background: linear-gradient(45deg, #ff6b6b, #ee5a24);
+            border: none;
+            color: white;
+            padding: 15px 30px;
+            font-size: 18px;
+            border-radius: 25px;
+            cursor: pointer;
+            margin-top: 20px;
+            transition: all 0.3s ease;
+        }
+        
+        .restart-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(255, 107, 107, 0.4);
+        }
+    </style>
+</head>
+<body>
+    <div id="game-container">
+        <div class="ui-overlay">
+            <div>점수: <span id="score">0</span></div>
+            <div>생명력: <span id="lives">3</span></div>
+            <div>레벨: <span id="level">1</span></div>
+        </div>
+        <div class="game-over" id="gameOver">
+            <div>GAME OVER</div>
+            <button class="restart-btn" onclick="restartGame()">다시 시작</button>
+        </div>
+    </div>
+
+    <script>
+        class ShootingGame extends Phaser.Scene {
+            constructor() {
+                super({ key: 'ShootingGame' });
+            }
+
+            preload() {
+                // 이미지 로딩 없이 바로 게임 시작
+                console.log('게임 로딩 완료');
+            }
+
+            create() {
+                // 게임 변수 초기화
+                this.score = 0;
+                this.lives = 3;
+                this.level = 1;
+                this.gameOver = false;
+                
+                // 배경 생성
+                this.createBackground();
+                
+                // 플레이어 생성
+                this.createPlayer();
+                
+                // 그룹 생성
+                this.bullets = this.add.group();
+                this.enemies = this.add.group();
+                this.explosions = this.add.group();
+                
+                // 입력 설정
+                this.setupInput();
+                
+                // 이벤트 설정
+                this.setupEvents();
+                
+                // 적 생성 타이머
+                this.enemyTimer = this.time.addEvent({
+                    delay: 2000,
+                    callback: this.spawnEnemy,
+                    callbackScope: this,
+                    loop: true
+                });
+                
+                // UI 업데이트
+                this.updateUI();
+            }
+
+            createBackground() {
+                // 별 배경 생성
+                for (let i = 0; i < 100; i++) {
+                    const star = this.add.circle(
+                        Phaser.Math.Between(0, 800),
+                        Phaser.Math.Between(0, 600),
+                        Phaser.Math.Between(1, 3),
+                        0xffffff,
+                        Phaser.Math.FloatBetween(0.3, 1)
+                    );
+                    
+                    // 별 움직임 애니메이션
+                    this.tweens.add({
+                        targets: star,
+                        y: star.y + 600,
+                        duration: Phaser.Math.Between(3000, 8000),
+                        ease: 'Linear',
+                        onComplete: () => {
+                            star.y = -50;
+                        },
+                        repeat: -1
+                    });
+                }
+            }
+
+            createPlayer() {
+                // 플레이어 비행기 생성 (삼각형 모양)
+                this.player = this.add.graphics();
+                this.player.fillStyle(0x00ff00);
+                this.player.fillTriangle(0, -20, -15, 15, 15, 15);
+                this.player.x = 400;
+                this.player.y = 500;
+                
+                // 물리 바디 추가
+                this.physics.add.existing(this.player);
+                this.player.body.setSize(30, 35);
+                this.player.body.setOffset(-15, -20);
+                this.player.body.setCollideWorldBounds(true);
+            }
+
+            setupInput() {
+                this.cursors = this.input.keyboard.createCursorKeys();
+                this.spaceKey = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.SPACE);
+            }
+
+            setupEvents() {
+                // 충돌 감지
+                this.physics.add.overlap(this.bullets, this.enemies, this.hitEnemy, null, this);
+                this.physics.add.overlap(this.player, this.enemies, this.hitPlayer, null, this);
+            }
+
+            update() {
+                if (this.gameOver) return;
+
+                this.handleInput();
+                this.updateBackground();
+            }
+
+            handleInput() {
+                // 플레이어 이동
+                if (this.cursors.left.isDown) {
+                    this.player.x -= 5;
+                } else if (this.cursors.right.isDown) {
+                    this.player.x += 5;
+                }
+                if (this.cursors.up.isDown) {
+                    this.player.y -= 5;
+                } else if (this.cursors.down.isDown) {
+                    this.player.y += 5;
+                }
+
+                // 총알 발사
+                if (Phaser.Input.Keyboard.JustDown(this.spaceKey)) {
+                    this.shoot();
+                }
+            }
+
+            updateBackground() {
+                // 별들이 아래로 움직이는 효과
+                this.children.list.forEach(child => {
+                    if (child.type === 'Graphics' && child.fillColor === 0xffffff) {
+                        child.y += 0.5;
+                        if (child.y > 650) {
+                            child.y = -50;
+                            child.x = Phaser.Math.Between(0, 800);
+                        }
+                    }
+                });
+            }
+
+            shoot() {
+                // 총알 생성 (작은 원)
+                const bullet = this.add.circle(this.player.x, this.player.y - 20, 3, 0xffff00);
+                this.physics.add.existing(bullet);
+                bullet.body.setVelocityY(-300);
+                this.bullets.add(bullet);
+                
+                // 총알이 화면 밖으로 나가면 제거
+                this.time.delayedCall(3000, () => {
+                    if (bullet && bullet.active) {
+                        bullet.destroy();
+                    }
+                });
+            }
+
+            spawnEnemy() {
+                if (this.gameOver) return;
+
+                // 적 비행기 생성 (삼각형 모양)
+                const enemy = this.add.graphics();
+                enemy.fillStyle(0xff0000);
+                enemy.fillTriangle(0, 20, -12, -15, 12, -15);
+                enemy.x = Phaser.Math.Between(50, 750);
+                enemy.y = -50;
+                
+                // 물리 바디 추가
+                this.physics.add.existing(enemy);
+                enemy.body.setVelocityY(Phaser.Math.Between(50, 150));
+                enemy.body.setSize(24, 35);
+                enemy.body.setOffset(-12, -15);
+                
+                this.enemies.add(enemy);
+                
+                // 적이 화면 밖으로 나가면 제거
+                this.time.delayedCall(10000, () => {
+                    if (enemy && enemy.active) {
+                        enemy.destroy();
+                    }
+                });
+            }
+
+            hitEnemy(bullet, enemy) {
+                // 폭발 효과
+                this.createExplosion(enemy.x, enemy.y);
+                
+                // 객체 제거
+                bullet.destroy();
+                enemy.destroy();
+                
+                // 점수 증가
+                this.score += 10;
+                this.updateUI();
+                
+                // 레벨 업 체크
+                if (this.score > 0 && this.score % 100 === 0) {
+                    this.levelUp();
+                }
+            }
+
+            hitPlayer(player, enemy) {
+                // 폭발 효과
+                this.createExplosion(player.x, player.y);
+                
+                // 생명력 감소
+                this.lives--;
+                this.updateUI();
+                
+                // 적 제거
+                enemy.destroy();
+                
+                // 게임 오버 체크
+                if (this.lives <= 0) {
+                    this.gameOver = true;
+                    this.showGameOver();
+                } else {
+                    // 플레이어 깜빡임 효과
+                    this.tweens.add({
+                        targets: player,
+                        alpha: 0.3,
+                        duration: 100,
+                        yoyo: true,
+                        repeat: 5,
+                        onComplete: () => {
+                            player.alpha = 1;
+                        }
+                    });
+                }
+            }
+
+            createExplosion(x, y) {
+                // 폭발 효과 (여러 원으로 구성)
+                const explosion = this.add.graphics();
+                explosion.fillStyle(0xff6600);
+                explosion.fillCircle(0, 0, 20);
+                explosion.fillStyle(0xffff00);
+                explosion.fillCircle(0, 0, 15);
+                explosion.fillStyle(0xff0000);
+                explosion.fillCircle(0, 0, 10);
+                explosion.x = x;
+                explosion.y = y;
+                explosion.setAlpha(0.8);
+                
+                // 폭발 애니메이션
+                this.tweens.add({
+                    targets: explosion,
+                    scaleX: 3,
+                    scaleY: 3,
+                    alpha: 0,
+                    duration: 500,
+                    ease: 'Power2',
+                    onComplete: () => {
+                        explosion.destroy();
+                    }
+                });
+            }
+
+            levelUp() {
+                this.level++;
+                this.updateUI();
+                
+                // 적 생성 속도 증가
+                this.enemyTimer.delay = Math.max(500, this.enemyTimer.delay - 100);
+                
+                // 레벨업 효과
+                const levelUpText = this.add.text(400, 300, `LEVEL ${this.level}`, {
+                    fontSize: '48px',
+                    fill: '#00ff00',
+                    stroke: '#000000',
+                    strokeThickness: 4
+                });
+                levelUpText.setOrigin(0.5);
+                
+                this.tweens.add({
+                    targets: levelUpText,
+                    scaleX: 1.5,
+                    scaleY: 1.5,
+                    alpha: 0,
+                    duration: 2000,
+                    ease: 'Power2',
+                    onComplete: () => {
+                        levelUpText.destroy();
+                    }
+                });
+            }
+
+            updateUI() {
+                document.getElementById('score').textContent = this.score;
+                document.getElementById('lives').textContent = this.lives;
+                document.getElementById('level').textContent = this.level;
+            }
+
+            showGameOver() {
+                document.getElementById('gameOver').style.display = 'block';
+            }
+        }
+
+        // 게임 설정
+        const config = {
+            type: Phaser.AUTO,
+            width: 800,
+            height: 600,
+            parent: 'game-container',
+            backgroundColor: '#000011',
+            physics: {
+                default: 'arcade',
+                arcade: {
+                    gravity: { y: 0 },
+                    debug: false
+                }
+            },
+            scene: ShootingGame,
+            scale: {
+                mode: Phaser.Scale.FIT,
+                autoCenter: Phaser.Scale.CENTER_BOTH
+            }
+        };
+
+        // 게임 시작
+        let game;
+        
+        function startGame() {
+            game = new Phaser.Game(config);
+        }
+
+        function restartGame() {
+            document.getElementById('gameOver').style.display = 'none';
+            if (game) {
+                game.destroy(true);
+            }
+            startGame();
+        }
+
+        // 페이지 로드 시 게임 시작
+        window.addEventListener('load', () => {
+            console.log('페이지 로드 완료, 게임 시작');
+            startGame();
+        });
+        
+        // 에러 처리
+        window.addEventListener('error', (e) => {
+            console.error('게임 에러:', e);
+        });
+    </script>
+</body>
+</html>
